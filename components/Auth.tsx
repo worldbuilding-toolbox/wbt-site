@@ -2,6 +2,11 @@
 import React from "react";
 import { Logo, ConstellationBackdrop, Button, Input, Field } from "./Primitives";
 import { signIn, signUp, type User } from "./store";
+import { isSupabaseMode } from "@/lib/mode";
+import {
+  signInWithPassword as supaSignIn,
+  signUpWithEmail as supaSignUp,
+} from "@/lib/supabase/auth";
 
 type AuthView = "login" | "signup";
 
@@ -117,10 +122,20 @@ function LoginForm({ onAuth, onSwitchToSignup }: { onAuth: (u: User) => void; on
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
+
+    if (isSupabaseMode) {
+      const r = await supaSignIn(email, password);
+      setLoading(false);
+      if (!r.ok) { setError(r.error); return; }
+      // The /migrate page handles first-login import and then forwards to /.
+      window.location.href = "/migrate";
+      return;
+    }
+
     const result = signIn(email, password);
     setLoading(false);
     if (typeof result === "string") { setError(result); return; }
@@ -180,11 +195,21 @@ function SignupForm({ onAuth, onSwitchToLogin }: { onAuth: (u: User) => void; on
   const [agreed, setAgreed] = React.useState(false);
   const [error, setError] = React.useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!agreed) { setError("Please agree to the terms to continue."); return; }
     if (password.length < 10) { setError("Password must be at least 10 characters."); return; }
+
+    if (isSupabaseMode) {
+      const r = await supaSignUp(email, password, name);
+      if (!r.ok) { setError(r.error); return; }
+      // Depending on Supabase project settings the user may need to confirm
+      // their email; in either case the next step is the migration page.
+      window.location.href = "/migrate";
+      return;
+    }
+
     const result = signUp(name, email, password);
     if (typeof result === "string") { setError(result); return; }
     onAuth(result);
