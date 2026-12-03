@@ -104,6 +104,18 @@ export function Sidebar({
             {user.name}
           </span>
         </div>
+        {world && (
+          <SidebarItem
+            active={false}
+            muted
+            onClick={() => {
+              window.location.href = `/invite/${world.id}`;
+            }}
+          >
+            <Icon name="user-plus" size={13} />
+            <span>Invite people</span>
+          </SidebarItem>
+        )}
         <SidebarItem active={false} muted onClick={onSignOut}>
           <Icon name="logout" size={13} />
           <span>Sign out</span>

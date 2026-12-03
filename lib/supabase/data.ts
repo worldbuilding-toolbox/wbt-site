@@ -89,6 +89,70 @@ export type MembershipRow = {
   joined_at: string | null;
 };
 
+export type MapRow = {
+  id: string;
+  world_id: string;
+  name: string;
+  image_url: string;
+  width: number | null;
+  height: number | null;
+  visibility_level: Visibility;
+  visible_to: string[];
+};
+
+// ============================================================================
+// Maps
+// ============================================================================
+
+export async function listMaps(worldId: string): Promise<MapRow[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("maps")
+    .select("*")
+    .eq("world_id", worldId);
+  if (error) throw error;
+  return (data ?? []) as MapRow[];
+}
+
+export async function uploadMap(input: {
+  worldId: string;
+  name: string;
+  file: File;
+}): Promise<MapRow> {
+  const supabase = createClient();
+  const ext = input.file.name.split(".").pop() ?? "png";
+  const path = `${input.worldId}/${crypto.randomUUID()}.${ext}`;
+
+  const { error: upErr } = await supabase.storage
+    .from("maps")
+    .upload(path, input.file, { cacheControl: "3600", upsert: false });
+  if (upErr) throw upErr;
+
+  // Signed URL for private bucket — short-lived read links the client refreshes.
+  const { data: signed, error: signErr } = await supabase.storage
+    .from("maps")
+    .createSignedUrl(path, 60 * 60 * 24 * 7);
+  if (signErr) throw signErr;
+
+  const { data, error } = await supabase
+    .from("maps")
+    .insert({
+      world_id: input.worldId,
+      name: input.name,
+      image_url: signed.signedUrl,
+    })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data as MapRow;
+}
+
+export async function deleteMap(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("maps").delete().eq("id", id);
+  if (error) throw error;
+}
+
 // ============================================================================
 // Worlds
 // ============================================================================
