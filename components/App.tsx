@@ -7,7 +7,12 @@ import { Timeline } from "./Timeline";
 import { ArticleView } from "./Article";
 import { IdeaInbox } from "./IdeaInbox";
 import { Help } from "./Help";
-import { getCurrentUser, getWorlds, signOut, type User, type World } from "./store";
+import type { User, World } from "./store";
+import {
+  getCurrentUser,
+  getWorlds,
+  signOut,
+} from "@/lib/storage";
 
 type Screen = "dashboard" | "world";
 type WorldView = "timeline" | "articles" | "ideas" | "help";
@@ -19,27 +24,31 @@ export default function App() {
   const [currentWorldId, setCurrentWorldId] = React.useState<string | null>(null);
   const [view, setView] = React.useState<WorldView>("timeline");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [hydrated, setHydrated] = React.useState(false);
 
-  // Hydrate from localStorage on mount
+  // Hydrate from the active backend (localStorage or Supabase) on mount.
   React.useEffect(() => {
-    const u = getCurrentUser();
-    if (u) {
-      setUser(u);
-      setWorlds(getWorlds(u.id));
-    }
+    (async () => {
+      const u = await getCurrentUser();
+      if (u) {
+        setUser(u);
+        setWorlds(await getWorlds(u.id));
+      }
+      setHydrated(true);
+    })();
   }, []);
 
-  const reloadWorlds = React.useCallback(() => {
-    if (user) setWorlds(getWorlds(user.id));
+  const reloadWorlds = React.useCallback(async () => {
+    if (user) setWorlds(await getWorlds(user.id));
   }, [user]);
 
-  const handleAuth = (u: User) => {
+  const handleAuth = async (u: User) => {
     setUser(u);
-    setWorlds(getWorlds(u.id));
+    setWorlds(await getWorlds(u.id));
   };
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
+    await signOut();
     setUser(null);
     setWorlds([]);
     setScreen("dashboard");
@@ -65,6 +74,10 @@ export default function App() {
   };
 
   const currentWorld = worlds.find((w) => w.id === currentWorldId) || null;
+
+  if (!hydrated) {
+    return null;
+  }
 
   if (!user) {
     return <AuthScreen onAuth={handleAuth} />;
@@ -108,7 +121,7 @@ export default function App() {
                 <Timeline
                   world={currentWorld}
                   onWorldChange={() => {
-                    reloadWorlds();
+                    void reloadWorlds();
                   }}
                 />
               )}

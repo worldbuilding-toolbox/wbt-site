@@ -1,7 +1,8 @@
 "use client";
 import React from "react";
-import { Button, Icon, Modal, Input, Field, Textarea, Tag } from "./Primitives";
-import { createWorld, seedWorld, deleteWorld, type User, type World } from "./store";
+import { Button, Icon, Modal, Input, Field } from "./Primitives";
+import type { User, World } from "./store";
+import { createWorld, deleteWorld } from "@/lib/storage";
 
 export function Dashboard({
   user, worlds, onOpenWorld, onWorldsChange,
@@ -9,24 +10,23 @@ export function Dashboard({
   user: User;
   worlds: World[];
   onOpenWorld: (id: string) => void;
-  onWorldsChange: () => void;
+  onWorldsChange: () => void | Promise<void>;
 }) {
   const [showCreate, setShowCreate] = React.useState(false);
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = React.useState("");
 
-  const handleCreate = (name: string, genre: string, tagline: string) => {
-    const world = createWorld(user.id, name, genre, tagline);
-    seedWorld(world);
-    onWorldsChange();
+  const handleCreate = async (name: string, genre: string, tagline: string) => {
+    const world = await createWorld(user.id, name, genre, tagline);
+    await onWorldsChange();
     setShowCreate(false);
     onOpenWorld(world.id);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteId) return;
-    deleteWorld(deleteId);
-    onWorldsChange();
+    await deleteWorld(deleteId);
+    await onWorldsChange();
     setDeleteId(null);
     setDeleteConfirm("");
   };
