@@ -166,6 +166,55 @@ export async function listMembers(worldId: string): Promise<MembershipRow[]> {
   return (data ?? []) as MembershipRow[];
 }
 
+export type InvitationRow = {
+  id: string;
+  world_id: string;
+  email: string;
+  role: WorldRole;
+  invited_by: string;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+};
+
+export async function listInvitations(worldId: string): Promise<InvitationRow[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("world_invitations")
+    .select("*")
+    .eq("world_id", worldId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as InvitationRow[];
+}
+
+export async function createInvitation(input: {
+  worldId: string;
+  email: string;
+  role: WorldRole;
+  invitedBy: string;
+}): Promise<InvitationRow> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("world_invitations")
+    .insert({
+      world_id: input.worldId,
+      email: input.email.trim().toLowerCase(),
+      role: input.role,
+      invited_by: input.invitedBy,
+    })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data as InvitationRow;
+}
+
+export async function deleteInvitation(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("world_invitations").delete().eq("id", id);
+  if (error) throw error;
+}
+
 // ============================================================================
 // Eras
 // ============================================================================

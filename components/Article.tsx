@@ -5,6 +5,7 @@ import {
   getArticles, saveArticles, createArticle,
   type World, type Article, type BodyBlock, type Attachment, type Fact,
 } from "./store";
+import { VisibilitySelector, VisibilityChip, type VisibilityValue } from "./VisibilitySelector";
 
 const KINDS = ["character", "place", "faction", "creature", "technology", "concept", "object", "other"];
 const KIND_COLORS: Record<string, string> = {
@@ -242,6 +243,9 @@ function ArticleEditor({ article, editing, world, articles, onToggleEdit, onUpda
       <div style={{ position: "sticky", top: 0, zIndex: 5, background: "var(--bg)", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8, padding: "10px 32px" }}>
         <Tag tone="accent">{article.kind}</Tag>
         <Tag tone="neutral">{article.id}</Tag>
+        {article.visibility && article.visibility.level !== "world" && (
+          <VisibilityChip level={article.visibility.level} />
+        )}
         <div style={{ flex: 1 }} />
         <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--fg-muted)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
           {editing ? "Editing" : `Updated ${new Date(article.updatedAt).toLocaleDateString()}`}
@@ -264,6 +268,21 @@ function ArticleEditor({ article, editing, world, articles, onToggleEdit, onUpda
       {/* Body */}
       <div style={{ flex: 1, padding: "40px 32px 96px", overflow: "auto" }}>
         <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
+
+          {editing && (
+            <section>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--fg-muted)", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>
+                Visibility
+              </div>
+              <VisibilitySelector
+                value={{
+                  level: article.visibility?.level ?? "world",
+                  visibleTo: article.visibility?.visibleTo ?? [],
+                }}
+                onChange={(v: VisibilityValue) => onUpdate({ visibility: v })}
+              />
+            </section>
+          )}
 
           {/* Header: image + title */}
           <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>

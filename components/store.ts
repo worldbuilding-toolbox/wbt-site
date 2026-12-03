@@ -64,6 +64,11 @@ export type Attachment = {
   dataUrl?: string;
 };
 
+export type ArticleVisibility = {
+  level: "world" | "gm_only" | "custom";
+  visibleTo: string[];
+};
+
 export type Article = {
   id: string;
   worldId: string;
@@ -78,6 +83,7 @@ export type Article = {
   attachments: Attachment[];
   links: string[];
   updatedAt: string;
+  visibility?: ArticleVisibility;
 };
 
 export type Idea = {
